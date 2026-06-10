@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="STOD Spending"/>
+<meta name="theme-color" content="#1E1C18"/>
+<title>STOD Spending Tracker</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Helvetica Neue',Arial,sans-serif;background:#F5F3EE;min-height:100vh;color:#1E1C18;}
+button,input{font-family:inherit;}
+
+/* header */
+.header{background:#1E1C18;padding:28px 20px 22px;}
+.header-label{font-size:10px;letter-spacing:.2em;color:#9A9690;text-transform:uppercase;margin-bottom:4px;}
+.header-title{font-size:26px;font-weight:700;color:#F7F4EF;letter-spacing:.08em;font-family:Georgia,serif;}
+.header-sub{font-size:12px;color:#7A7870;margin-top:2px;}
+.total-box{margin-top:18px;background:#2C2A26;border-radius:10px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;}
+.total-label{font-size:11px;color:#9A9690;letter-spacing:.06em;}
+.total-amount{font-size:22px;font-weight:700;color:#C17A4A;letter-spacing:.02em;}
+
+/* categories */
+.body{padding:16px;}
+.cat-card{background:#FFF;border-radius:12px;margin-bottom:12px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.cat-header{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;}
+.cat-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.cat-info{flex:1;min-width:0;}
+.cat-name{font-size:14px;font-weight:600;color:#1E1C18;}
+.cat-total{font-size:12px;color:#9A9690;margin-top:1px;}
+.cat-arrow{font-size:14px;color:#C8C2B8;transition:transform .2s;flex-shrink:0;}
+.cat-arrow.open{transform:rotate(180deg);}
+
+/* items inside category */
+.cat-items{border-top:1px solid #F0EDE8;}
+.item-row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid #F7F4EF;}
+.item-row:last-of-type{border-bottom:none;}
+.item-name{flex:1;font-size:13px;color:#3A3834;}
+.item-amount{font-size:13px;font-weight:600;color:#1E1C18;cursor:pointer;background:#F5F3EE;border:none;border-radius:6px;padding:5px 9px;min-width:80px;text-align:right;}
+.item-amount:focus{outline:2px solid #C17A4A;background:#FFF;}
+.item-del{background:none;border:none;font-size:18px;color:#D4A8A8;cursor:pointer;padding:2px 4px;flex-shrink:0;}
+
+/* add item row */
+.add-item-row{display:flex;gap:8px;padding:10px 16px;border-top:1px dashed #E8E2D8;background:#FDFCFA;}
+.add-item-name{flex:1;font-size:13px;border:1.5px solid #E0D8CC;border-radius:8px;padding:8px 10px;outline:none;background:#FFF;}
+.add-item-name:focus{border-color:#C17A4A;}
+.add-item-amt{width:90px;font-size:13px;border:1.5px solid #E0D8CC;border-radius:8px;padding:8px 10px;outline:none;background:#FFF;text-align:right;}
+.add-item-amt:focus{border-color:#C17A4A;}
+.add-item-btn{background:#C17A4A;border:none;border-radius:8px;color:#FFF;font-size:18px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;align-self:center;}
+
+/* add category */
+.add-cat-btn{width:100%;background:#FFF;border:1.5px dashed #D4CCB8;border-radius:12px;padding:14px;font-size:13px;color:#9A9690;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;}
+.add-cat-form{background:#FFF;border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.add-cat-form input{width:100%;font-size:14px;border:1.5px solid #E0D8CC;border-radius:8px;padding:9px 12px;outline:none;margin-bottom:10px;}
+.add-cat-form input:focus{border-color:#C17A4A;}
+.form-btns{display:flex;gap:8px;}
+.form-btns button{flex:1;padding:10px;border-radius:8px;font-size:13px;cursor:pointer;}
+.btn-cancel{background:transparent;border:1px solid #D4CCB8;color:#7A7870;}
+.btn-save{background:#C17A4A;border:none;color:#FFF;font-weight:600;}
+
+/* toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(80px);background:#1E1C18;color:#F7F4EF;padding:10px 20px;border-radius:24px;font-size:13px;z-index:999;transition:transform .3s;pointer-events:none;white-space:nowrap;}
+#toast.show{transform:translateX(-50%) translateY(0);}
+
+/* empty state */
+.empty{text-align:center;padding:30px 20px;color:#B0A898;font-size:13px;}
+
+/* currency symbol display */
+.currency-hint{font-size:11px;color:#B0A898;text-align:center;padding:6px 0 0;margin-bottom:4px;}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<div class="header">
+  <div class="header-label">Spending Tracker</div>
+  <div class="header-title">STOD</div>
+  <div class="header-sub">Laundromat · Track every naira spent</div>
+  <div class="total-box">
+    <div>
+      <div class="total-label">TOTAL SPENT</div>
+      <div class="total-amount" id="grand-total">₦0</div>
+    </div>
+    <div style="text-align:right">
+      <div class="total-label">CATEGORIES</div>
+      <div style="font-size:18px;font-weight:700;color:#F7F4EF;margin-top:2px" id="cat-count">0</div>
+    </div>
+  </div>
+</div>
+
+<div class="body" id="body">
+  <!-- rendered by JS -->
+</div>
+
+<script>
+const SK = 'stod-spend-v1';
+
+const DEFAULT = [
+  { id:'c1', name:'Rent & Location', icon:'🏠', color:'#FFF0E6', open:true, items:[
+    { id:'i1', name:'Rent deposit', amount:0 },
+    { id:'i2', name:'First month rent', amount:0 },
+  ]},
+  { id:'c2', name:'Plumbing Works', icon:'🔧', color:'#E6F0FF', open:false, items:[
+    { id:'i3', name:'Plumber labour', amount:0 },
+    { id:'i4', name:'Pipes & fittings', amount:0 },
+  ]},
+  { id:'c3', name:'Electrical Works', icon:'⚡', color:'#FFFBE6', open:false, items:[
+    { id:'i5', name:'Electrician labour', amount:0 },
+    { id:'i6', name:'Cables & fittings', amount:0 },
+  ]},
+  { id:'c4', name:'Machines', icon:'🫧', color:'#E6FFF4', open:false, items:[
+    { id:'i7', name:'Washing machines', amount:0 },
+    { id:'i8', name:'Dryers', amount:0 },
+  ]},
+  { id:'c5', name:'Generator', icon:'🔋', color:'#F0E6FF', open:false, items:[
+    { id:'i9', name:'Generator purchase', amount:0 },
+    { id:'i10', name:'Installation', amount:0 },
+  ]},
+  { id:'c6', name:'Furniture', icon:'🪑', color:'#FFF0F0', open:false, items:[
+    { id:'i11', name:'Reception desk', amount:0 },
+    { id:'i12', name:'Waiting chairs', amount:0 },
+    { id:'i13', name:'Folding tables', amount:0 },
+  ]},
+  { id:'c7', name:'Branding & Marketing', icon:'📣', color:'#F0FFF0', open:false, items:[
+    { id:'i14', name:'Logo design', amount:0 },
+    { id:'i15', name:'Signboard', amount:0 },
+    { id:'i16', name:'Flyers printing', amount:0 },
+  ]},
+  { id:'c8', name:'Miscellaneous', icon:'📦', color:'#F5F0E6', open:false, items:[] },
+];
+
+function uid(){ return '_'+Math.random().toString(36).slice(2,10); }
+
+let D = (()=>{
+  try{
+    const r=localStorage.getItem(SK);
+    if(r) return JSON.parse(r);
+  }catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT));
+})();
+
+let addingCat = false;
+
+function save(){ try{localStorage.setItem(SK,JSON.stringify(D));}catch(e){} }
+
+let TT=null;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.classList.add('show');
+  if(TT)clearTimeout(TT);
+  TT=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+function fmt(n){
+  if(!n||isNaN(n))return '₦0';
+  return '₦'+Number(n).toLocaleString('en-NG',{minimumFractionDigits:0,maximumFractionDigits:0});
+}
+
+function catTotal(cat){
+  return cat.items.reduce((s,i)=>s+(parseFloat(i.amount)||0),0);
+}
+
+function grandTotal(){
+  return D.reduce((s,c)=>s+catTotal(c),0);
+}
+
+function render(){
+  save();
+
+  const gt = grandTotal();
+  document.getElementById('grand-total').textContent = fmt(gt);
+  document.getElementById('cat-count').textContent = D.length;
+
+  const body = document.getElementById('body');
+  let html = '';
+
+  D.forEach(cat => {
+    const ct = catTotal(cat);
+    const pct = gt>0 ? Math.round(ct/gt*100) : 0;
+
+    html += `<div class="cat-card">
+      <div class="cat-header" data-action="toggle-cat" data-cid="${cat.id}">
+        <div class="cat-icon" style="background:${cat.color}">${cat.icon}</div>
+        <div class="cat-info">
+          <div class="cat-name">${cat.name}</div>
+          <div class="cat-total">${fmt(ct)} ${ct>0?`· ${pct}% of total`:''}</div>
+        </div>
+        <div class="cat-arrow${cat.open?' open':''}">▾</div>
+      </div>`;
+
+    if(cat.open){
+      html += `<div class="cat-items">`;
+
+      if(cat.items.length===0){
+        html += `<div class="empty">No items yet. Add one below ↓</div>`;
+      }
+
+      cat.items.forEach(item => {
+        html += `<div class="item-row">
+          <span class="item-name">${item.name}</span>
+          <input class="item-amount" type="number" inputmode="numeric"
+            value="${item.amount||''}" placeholder="0"
+            data-action="update-amount" data-cid="${cat.id}" data-iid="${item.id}"/>
+          <button class="item-del" data-action="del-item" data-cid="${cat.id}" data-iid="${item.id}" title="Remove">×</button>
+        </div>`;
+      });
+
+      // add item row
+      html += `<div class="add-item-row">
+        <input class="add-item-name" type="text" placeholder="Item name (e.g. Labour)" id="iname_${cat.id}"/>
+        <input class="add-item-amt" type="number" inputmode="numeric" placeholder="₦ 0" id="iamt_${cat.id}"/>
+        <button class="add-item-btn" data-action="add-item" data-cid="${cat.id}">+</button>
+      </div>`;
+
+      html += `</div>`; // cat-items
+    }
+
+    html += `</div>`; // cat-card
+  });
+
+  // add category button / form
+  if(addingCat){
+    html += `<div class="add-cat-form">
+      <div style="font-size:13px;font-weight:600;color:#3A3834;margin-bottom:10px">New Category</div>
+      <input type="text" id="new-cat-name" placeholder="e.g. Welding Works" style="margin-bottom:8px"/>
+      <input type="text" id="new-cat-icon" placeholder="Emoji icon (e.g. 🔩)" maxlength="4"/>
+      <div class="form-btns">
+        <button class="btn-cancel" data-action="cancel-cat">Cancel</button>
+        <button class="btn-save" data-action="save-cat">Add Category</button>
+      </div>
+    </div>`;
+  } else {
+    html += `<button class="add-cat-btn" data-action="start-add-cat">
+      <span style="font-size:18px">+</span> Add new category
+    </button>`;
+  }
+
+  html += `<div style="height:40px"></div>`;
+  body.innerHTML = html;
+}
+
+/* ── single global click + input handler ── */
+document.getElementById('body').addEventListener('click', function(e){
+  const el = e.target.closest('[data-action]');
+  if(!el) return;
+  const action = el.dataset.action;
+  const cid = el.dataset.cid;
+  const iid = el.dataset.iid;
+
+  if(action==='toggle-cat'){
+    const cat=D.find(c=>c.id===cid);
+    if(cat) cat.open=!cat.open;
+    render(); return;
+  }
+
+  if(action==='del-item'){
+    const cat=D.find(c=>c.id===cid);
+    if(!cat)return;
+    cat.items=cat.items.filter(i=>i.id!==iid);
+    toast('Item removed'); render(); return;
+  }
+
+  if(action==='add-item'){
+    const nameEl=document.getElementById('iname_'+cid);
+    const amtEl =document.getElementById('iamt_'+cid);
+    const name=(nameEl?.value||'').trim();
+    if(!name){ nameEl?.focus(); return; }
+    const amt=parseFloat(amtEl?.value)||0;
+    const cat=D.find(c=>c.id===cid);
+    if(!cat)return;
+    cat.items.push({id:uid(),name,amount:amt});
+    toast('✓ Item added');render();return;
+  }
+
+  if(action==='start-add-cat'){
+    addingCat=true; render();
+    setTimeout(()=>document.getElementById('new-cat-name')?.focus(),50);
+    return;
+  }
+
+  if(action==='cancel-cat'){
+    addingCat=false; render(); return;
+  }
+
+  if(action==='save-cat'){
+    const name=(document.getElementById('new-cat-name')?.value||'').trim();
+    if(!name){ document.getElementById('new-cat-name')?.focus(); return; }
+    const icon=(document.getElementById('new-cat-icon')?.value||'📋').trim()||'📋';
+    const colors=['#FFF0E6','#E6F0FF','#FFFBE6','#E6FFF4','#F0E6FF','#FFF0F0','#F0FFF0','#F5F0E6'];
+    const color=colors[D.length%colors.length];
+    D.push({id:uid(),name,icon,color,open:true,items:[]});
+    addingCat=false;
+    toast('Category added'); render(); return;
+  }
+});
+
+/* amount edits — blur to save */
+document.getElementById('body').addEventListener('change', function(e){
+  const el=e.target.closest('[data-action="update-amount"]');
+  if(!el)return;
+  const cat=D.find(c=>c.id===el.dataset.cid);
+  if(!cat)return;
+  const item=cat.items.find(i=>i.id===el.dataset.iid);
+  if(!item)return;
+  item.amount=parseFloat(el.value)||0;
+  save();
+  // update totals without full re-render to keep focus
+  const gt=grandTotal();
+  document.getElementById('grand-total').textContent=fmt(gt);
+  document.getElementById('cat-count').textContent=D.length;
+  // update just that cat's subtotal line
+  const ct=catTotal(cat);
+  const pct=gt>0?Math.round(ct/gt*100):0;
+  const card=el.closest('.cat-card');
+  if(card){const tl=card.querySelector('.cat-total');if(tl)tl.textContent=fmt(ct)+(ct>0?` · ${pct}% of total`:'');}
+});
+
+/* allow Enter key on add-item inputs */
+document.getElementById('body').addEventListener('keydown', function(e){
+  if(e.key!=='Enter')return;
+  const el=e.target;
+  if(el.classList.contains('add-item-name')||el.classList.contains('add-item-amt')){
+    const cid=el.id.split('_')[1];
+    const btn=document.querySelector(`[data-action="add-item"][data-cid="${cid}"]`);
+    btn?.click();
+  }
+  if(el.id==='new-cat-name'||el.id==='new-cat-icon'){
+    document.querySelector('[data-action="save-cat"]')?.click();
+  }
+});
+
+render();
+</script>
+</body>
+</html>
